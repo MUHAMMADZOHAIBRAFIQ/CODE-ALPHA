@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NLP FAQ Chatbot</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: #f5f5f7;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .faq-chatbot-container {
+      width: 100%;
+      max-width: 600px;
+      display: flex;
+      flex-direction: column;
+      height: 600px;
+      border: 1px solid #e0e0e0;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #ffffff;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    }
+
+    .faq-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid #e8e8e8;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #fafafa;
+    }
+
+    .faq-header-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #1a1a1a;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .faq-header-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #1a1a1a;
+    }
+
+    .faq-header-sub {
+      font-size: 13px;
+      color: #888;
+    }
+
+    .faq-chat-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      background: #fff;
+    }
+
+    .msg-row {
+      display: flex;
+      gap: 10px;
+      max-width: 88%;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .msg-row.user {
+      align-self: flex-end;
+      flex-direction: row-reverse;
+    }
+
+    .msg-row.bot {
+      align-self: flex-start;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .msg-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .msg-avatar.user {
+      background: #1a1a1a;
+      color: #fff;
+    }
+
+    .msg-avatar.bot {
+      background: #555;
+      color: #fff;
+    }
+
+    .msg-bubble {
+      padding: 12px 16px;
+      border-radius: 16px;
+      font-size: 14.5px;
+      line-height: 1.55;
+      word-break: break-word;
+    }
+
+    .msg-bubble.user {
+      background: #1a1a1a;
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg-bubble.bot {
+      background: #f4f4f5;
+      color: #1a1a1a;
+      border: 1px solid #e8e8e8;
+      border-bottom-left-radius: 4px;
+    }
+
+    .similarity-badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 3px 10px;
+      border-radius: 12px;
+      margin-top: 8px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+
+    .sim-high {
+      background: #e8f5e9;
+      color: #2e7d32;
+    }
+
+    .sim-med {
+      background: #fff8e1;
+      color: #f57f17;
+    }
+
+    .sim-low {
+      background: #ffebee;
+      color: #c62828;
+    }
+
+    .match-details {
+      font-size: 11.5px;
+      color: #999;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #ddd;
+      line-height: 1.6;
+    }
+
+    .match-details span {
+      font-family: 'SF Mono', 'Courier New', monospace;
+      background: #f0f0f0;
+      padding: 2px 5px;
+      border-radius: 4px;
+      border: 1px solid #e0e0e0;
+      font-size: 10.5px;
+    }
+
+    .suggestion-chip {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+      background: #fff;
+      font-size: 13px;
+      color: #555;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      margin: 3px;
+      user-select: none;
+    }
+
+    .suggestion-chip:hover {
+      border-color: #1a1a1a;
+      color: #1a1a1a;
+      background: #fafafa;
+    }
+
+    .faq-suggestions {
+      padding: 10px 20px;
+      border-top: 1px solid #e8e8e8;
+      background: #fafafa;
+    }
+
+    .faq-suggestions-label {
+      font-size: 11px;
+      color: #999;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      font-weight: 600;
+    }
+
+    .faq-suggestions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .faq-input-area {
+      padding: 14px 20px;
+      border-top: 1px solid #e8e8e8;
+      display: flex;
+      gap: 10px;
+      background: #fff;
+    }
+
+    .faq-input {
+      flex: 1;
+      padding: 12px 16px;
+      border: 1px solid #ddd;
+      border-radius: 12px;
+      font-size: 15px;
+      outline: none;
+      background: #fff;
+      color: #1a1a1a;
+      font-family: inherit;
+      transition: border-color 0.2s;
+    }
+
+    .faq-input:focus {
+      border-color: #1a1a1a;
+    }
+
+    .faq-input::placeholder {
+      color: #bbb;
+    }
+
+    .faq-send-btn {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 12px;
+      background: #1a1a1a;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+
+    .faq-send-btn:hover {
+      opacity: 0.85;
+    }
+
+    .faq-send-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .typing-indicator {
+      display: flex;
+      gap: 5px;
+      padding: 14px 16px;
+      align-items: center;
+    }
+
+    .typing-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #bbb;
+      animation: typingBounce 1.2s infinite ease-in-out;
+    }
+
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes typingBounce {
+      0%, 60%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-5px); }
+    }
+
+    /* Scrollbar styling */
+    .faq-chat-area::-webkit-scrollbar { width: 6px; }
+    .faq-chat-area::-webkit-scrollbar-track { background: transparent; }
+    .faq-chat-area::-webkit-scrollbar-thumb { background: #ddd; border-radius: 3px; }
+    .faq-chat-area::-webkit-scrollbar-thumb:hover { background: #bbb; }
+  </style>
+</head>
+<body>
+
+  <div class="faq-chatbot-container">
+    <div class="faq-header">
+      <div class="faq-header-icon">AI</div>
+      <div>
+        <div class="faq-header-title">NLP FAQ Chatbot</div>
+        <div class="faq-header-sub">Cosine similarity matching · 15 FAQs loaded</div>
+      </div>
+    </div>
+
+    <div class="faq-chat-area" id="chatArea">
+      <div class="msg-row bot">
+        <div class="msg-avatar bot">B</div>
+        <div class="msg-bubble bot">
+          Hi! I'm your FAQ assistant. Ask me anything about our product, pricing, shipping, or returns. I'll match your question to the most relevant answer using NLP cosine similarity.
+        </div>
+      </div>
+    </div>
+
+    <div class="faq-suggestions" id="suggestionsArea">
+      <div class="faq-suggestions-label">Try asking</div>
+      <div class="faq-suggestions-row" id="suggestionsRow">
+        <span class="suggestion-chip" onclick="sendPreset('How much does it cost?')">How much does it cost?</span>
+        <span class="suggestion-chip" onclick="sendPreset('Do you ship internationally?')">Do you ship internationally?</span>
+        <span class="suggestion-chip" onclick="sendPreset('What is the return policy?')">What is the return policy?</span>
+        <span class="suggestion-chip" onclick="sendPreset('How do I reset my password?')">How do I reset my password?</span>
+      </div>
+    </div>
+
+    <div class="faq-input-area">
+      <input type="text" class="faq-input" id="userInput" placeholder="Type your question..." onkeydown="if(event.key==='Enter') sendMessage()" />
+      <button class="faq-send-btn" id="sendBtn" onclick="sendMessage()">Send</button>
+    </div>
+  </div>
+
+  <script>
+    // ============================================================
+    // FAQ KNOWLEDGE BASE
+    // ============================================================
+    const faqs = [
+      {
+        q: "What is your return policy?",
+        a: "We offer a 30-day return policy on all items. Items must be unused and in original packaging. Refunds are processed within 5-7 business days after we receive the returned item."
+      },
+      {
+        q: "How much does shipping cost?",
+        a: "Standard shipping is free on orders over $50. For orders under $50, shipping is $4.99. Express shipping is available for $12.99. International shipping rates vary by destination."
+      },
+      {
+        q: "How long does delivery take?",
+        a: "Standard delivery takes 5-7 business days. Express delivery takes 2-3 business days. International delivery typically takes 10-14 business days depending on customs clearance."
+      },
+      {
+        q: "Do you ship internationally?",
+        a: "Yes, we ship to over 100 countries worldwide. International shipping rates and delivery times vary by destination. Customs duties and taxes may apply and are the responsibility of the recipient."
+      },
+      {
+        q: "How do I track my order?",
+        a: "Once your order ships, you'll receive an email with a tracking number. You can also log into your account and view order status under 'My Orders'. Tracking updates in real-time as your package moves."
+      },
+      {
+        q: "What payment methods do you accept?",
+        a: "We accept Visa, Mastercard, American Express, Discover, PayPal, Apple Pay, Google Pay, and Buy Now Pay Later options like Klarna and Afterpay. All transactions are encrypted and secure."
+      },
+      {
+        q: "How do I reset my password?",
+        a: "Click 'Forgot Password' on the login page. Enter your email address and we'll send a reset link valid for 24 hours. If you don't receive it, check your spam folder or contact support."
+      },
+      {
+        q: "Can I change or cancel my order?",
+        a: "Orders can be modified or cancelled within 1 hour of placement. After that, the order enters our fulfillment process and cannot be changed. Contact customer service immediately for urgent requests."
+      },
+      {
+        q: "Do you offer gift cards?",
+        a: "Yes! Digital gift cards are available in denominations from $25 to $500. They are delivered via email within minutes and never expire. Physical gift cards are also available for purchase."
+      },
+      {
+        q: "Is my personal information secure?",
+        a: "Absolutely. We use 256-bit SSL encryption for all transactions. Your data is stored on secure servers and we never share your information with third parties without consent. We are GDPR and CCPA compliant."
+      },
+      {
+        q: "How do I contact customer support?",
+        a: "You can reach us via live chat (available 24/7), email at support@example.com (response within 24 hours), or phone at 1-800-EXAMPLE (Mon-Fri 9am-6pm EST)."
+      },
+      {
+        q: "What is your warranty policy?",
+        a: "All products come with a 1-year manufacturer warranty covering defects in materials and workmanship. Extended warranties are available for purchase at checkout for up to 3 additional years."
+      },
+      {
+        q: "Do you have a mobile app?",
+        a: "Yes, our mobile app is available for iOS and Android. Download it from the App Store or Google Play. The app offers exclusive deals, faster checkout, order tracking, and push notifications."
+      },
+      {
+        q: "How do I create an account?",
+        a: "Click 'Sign Up' in the top right corner. Enter your email, create a password, and confirm. You can also sign up using your Google, Facebook, or Apple account for faster registration."
+      },
+      {
+        q: "What is your price match guarantee?",
+        a: "We match the price of any identical item sold by authorized retailers. Submit a price match request within 14 days of purchase with proof of the lower price. The difference will be refunded to your original payment method."
+      }
+    ];
+
+    // ============================================================
+    // NLP PIPELINE: TOKENIZATION, STOPWORD REMOVAL, VECTORIZATION
+    // ============================================================
+    const stopWords = new Set([
+      'a','an','the','is','are','was','were','be','been','being','have','has','had','do','does','did',
+      'will','would','shall','should','may','might','must','can','could','to','of','in','for','on',
+      'with','at','by','from','as','into','through','during','before','after','above','below','between',
+      'under','again','further','then','once','here','there','when','where','why','how','all','each',
+      'few','more','most','other','some','such','no','nor','not','only','own','same','so','than','too',
+      'very','just','and','but','if','or','because','until','while','what','which','who','whom','this',
+      'that','these','those','am','it','its','i','me','my','myself','we','our','ours','ourselves','you',
+      'your','yours','yourself','yourselves','he','him','his','himself','she','her','hers','herself',
+      'they','them','their','theirs','themselves','s','t','don','doesn','didn','wasn','weren','haven',
+      'hasn','hadn','won','wouldn','shouldn','couldn','mightn','mustn','needn','d','ll','m','o','re',
+      've','y','ain','aren','isn','ma','shan'
+    ]);
+
+    // Tokenize: lowercase, remove punctuation, split, filter stopwords & short words
+    function tokenize(text) {
+      return text
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, '')
+        .split(/\s+/)
+        .filter(w => w.length > 1 && !stopWords.has(w));
+    }
+
+    // Build vocabulary from all FAQ questions
+    const allTokens = new Set();
+    faqs.forEach(f => tokenize(f.q).forEach(t => allTokens.add(t)));
+    const vocab = Array.from(allTokens);
+
+    // Convert tokens to a frequency vector based on the vocabulary
+    function vectorize(tokens) {
+      const vec = new Array(vocab.length).fill(0);
+      tokens.forEach(t => {
+        const idx = vocab.indexOf(t);
+        if (idx !== -1) vec[idx]++;
+      });
+      return vec;
+    }
+
+    // Calculate vector magnitude (L2 norm)
+    function magnitude(vec) {
+      return Math.sqrt(vec.reduce((sum, v) => sum + v * v, 0));
+    }
+
+    // Calculate cosine similarity between two vectors
+    function cosineSimilarity(a, b) {
+      let dot = 0;
+      for (let i = 0; i < a.length; i++) dot += a[i] * b[i];
+      const magA = magnitude(a);
+      const magB = magnitude(b);
+      if (magA === 0 || magB === 0) return 0;
+      return dot / (magA * magB);
+    }
+
+    // Pre-compute FAQ vectors for faster matching
+    const faqVectors = faqs.map(f => vectorize(tokenize(f.q)));
+
+    // ============================================================
+    // CHAT UI LOGIC
+    // ============================================================
+    const chatArea = document.getElementById('chatArea');
+    const userInput = document.getElementById('userInput');
+    const sendBtn = document.getElementById('sendBtn');
+
+    function addMessage(text, isUser, extraHTML = '') {
+      const row = document.createElement('div');
+      row.className = 'msg-row ' + (isUser ? 'user' : 'bot');
+      row.innerHTML = `
+        <div class="msg-avatar ${isUser ? 'user' : 'bot'}">${isUser ? 'U' : 'B'}</div>
+        <div class="msg-bubble ${isUser ? 'user' : 'bot'}">${text}${extraHTML}</div>
+      `;
+      chatArea.appendChild(row);
+      chatArea.scrollTop = chatArea.scrollHeight;
+      return row;
+    }
+
+    function showTyping() {
+      const row = document.createElement('div');
+      row.className = 'msg-row bot';
+      row.id = 'typingRow';
+      row.innerHTML = `
+        <div class="msg-avatar bot">B</div>
+        <div class="msg-bubble bot typing-indicator">
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+        </div>
+      `;
+      chatArea.appendChild(row);
+      chatArea.scrollTop = chatArea.scrollHeight;
+    }
+
+    function removeTyping() {
+      const el = document.getElementById('typingRow');
+      if (el) el.remove();
+    }
+
+    // Find the best matching FAQ using cosine similarity
+    function findBestMatch(query) {
+      const queryTokens = tokenize(query);
+      const queryVec = vectorize(queryTokens);
+      let bestIdx = -1;
+      let bestScore = -1;
+
+      faqVectors.forEach((faqVec, idx) => {
+        const score = cosineSimilarity(queryVec, faqVec);
+        if (score > bestScore) {
+          bestScore = score;
+          bestIdx = idx;
+        }
+      });
+
+      // Bonus: check if query tokens also appear in the answer text
+      let answerBonus = 0;
+      const querySet = new Set(queryTokens);
+      const ansTokens = tokenize(faqs[bestIdx].a);
+      ansTokens.forEach(t => { if (querySet.has(t)) answerBonus += 0.02; });
+      bestScore += Math.min(answerBonus, 0.1);
+
+      return { idx: bestIdx, score: bestScore };
+    }
+
+    function getSimClass(score) {
+      if (score >= 0.5) return 'sim-high';
+      if (score >= 0.2) return 'sim-med';
+      return 'sim-low';
+    }
+
+    function getSimLabel(score) {
+      if (score >= 0.5) return 'High Match';
+      if (score >= 0.2) return 'Medium Match';
+      return 'Low Match';
+    }
+
+    function processQuery(query) {
+      const { idx, score } = findBestMatch(query);
+      const faq = faqs[idx];
+      const simClass = getSimClass(score);
+      const simLabel = getSimLabel(score);
+
+      let answer;
+      if (score < 0.1) {
+        answer = "I'm not sure I understand. Could you rephrase your question? Try asking about shipping, returns, payments, accounts, or warranties.";
+      } else {
+        answer = faq.a;
+      }
+
+      const extraHTML = `
+        <div class="similarity-badge ${simClass}">${simLabel} · ${(score * 100).toFixed(1)}%</div>
+        <div class="match-details">Matched: "${faq.q}"<br>Tokens: [${tokenize(query).join(', ')}]</div>
+      `;
+
+      removeTyping();
+      addMessage(answer, false, extraHTML);
+      sendBtn.disabled = false;
+      userInput.disabled = false;
+      userInput.focus();
+    }
+
+    function sendMessage() {
+      const text = userInput.value.trim();
+      if (!text) return;
+
+      addMessage(text, true);
+      userInput.value = '';
+      userInput.disabled = true;
+      sendBtn.disabled = true;
+      showTyping();
+
+      // Simulate processing delay (800-1400ms)
+      setTimeout(() => processQuery(text), 800 + Math.random() * 600);
+    }
+
+    function sendPreset(text) {
+      userInput.value = text;
+      sendMessage();
+    }
+  </script>
+</body>
+</html>
